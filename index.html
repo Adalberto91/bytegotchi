@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ByteGotchi — Seu companheiro na jornada da programação</title>
+<meta name="description" content="Jogo educacional narrativo do Professor Adalberto Santana: cuide do seu Gotchi e aprenda JavaScript em 40 missões, sem cobrar texto exato.">
+<style>
+:root{--bg:#0b1026;--card:#161d3d;--card2:#1e2850;--text:#f4f6ff;--muted:#b9c2e8;--green:#39e88c;--cyan:#35c8ff;--pink:#ff6ec7;--yellow:#ffd166;--red:#ff6b6b;--radius:18px}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#26357a,transparent),var(--bg);color:var(--text)}
+a{color:var(--cyan)}button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 18px;font-weight:700;background:var(--green);color:#06281a}
+button.secondary{background:var(--card2);color:var(--text);border:1px solid #3a4785}button:disabled{opacity:.45;cursor:not-allowed}
+input,textarea,select{font:inherit;width:100%;border-radius:12px;border:1px solid #3a4785;background:#0e1430;color:var(--text);padding:12px}
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 60px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-size:28px;font-weight:900;letter-spacing:.5px}.logo span{color:var(--green)}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center;margin:26px 0}
+.hero img{width:100%;border-radius:var(--radius);border:1px solid #3a4785}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.05;margin:8px 0}h2{margin:0 0 10px}h3{margin:0 0 8px}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid #2c3870;border-radius:var(--radius);padding:20px;margin:16px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.companion{cursor:pointer;text-align:center}.companion img{width:100%;height:260px;object-fit:cover;object-position:top;border-radius:14px}
+.companion.selected{outline:3px solid var(--green)}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.pill{background:var(--card2);border:1px solid #3a4785;border-radius:999px;padding:8px 14px;font-weight:700}
+.bar{height:12px;background:#0e1430;border-radius:999px;overflow:hidden}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.mission{text-align:left;background:var(--card2);color:var(--text);border:1px solid #3a4785;min-height:104px}
+.mission small{color:var(--muted);display:block;margin-top:6px;font-weight:400}
+.mission.done{border-color:var(--green)}.mission.locked{opacity:.45}
+textarea.code{min-height:190px;font-family:ui-monospace,Consolas,monospace;font-size:15px;line-height:1.5;tab-size:2}
+pre{background:#070b1d;border:1px solid #2c3870;border-radius:12px;padding:14px;white-space:pre-wrap;min-height:56px}
+.feedback{border-radius:12px;padding:14px;margin-top:12px;display:none}
+.feedback.ok{display:block;background:#0d3524;border:1px solid var(--green)}
+.feedback.try{display:block;background:#3a2a10;border:1px solid var(--yellow)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:0 1 auto}
+table{width:100%;border-collapse:collapse}th,td{padding:10px;border-bottom:1px solid #2c3870;text-align:left}
+.hidden{display:none!important}footer{text-align:center;color:var(--muted);margin-top:40px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.companion img{height:220px}button{padding:12px 14px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo">Byte<span>Gotchi</span></div>
+  <div class="row">
+    <button class="secondary" id="btnTeacher">Painel do professor</button>
+    <button class="secondary hidden" id="btnSwitch">Trocar jogador</button>
+  </div>
+</header>
+
+<section id="screenStart">
+  <div class="hero">
+    <div>
+      <p class="pill" style="display:inline-block">40 missões · 4 capítulos · JavaScript</p>
+      <h1>O aluno não precisa aprender programação para começar a jogar. Ele joga para começar a aprender programação.</h1>
+      <p class="muted">Cuide do seu Gotchi, conserte o mundo quebrado pelo Bug Supremo e aprenda missão a missão. <strong>Nenhuma missão cobra o texto igualzinho</strong> — o que vale é a ideia e o conceito. Seu progresso fica salvo neste aparelho.</p>
+    </div>
+    <img src="assets/byte-syntaxe.jpg" alt="Byte e Syntaxe, os mascotes do ByteGotchi">
+  </div>
+
+  <div class="card" id="playersCard">
+    <h2>Quem vai jogar?</h2>
+    <div id="playersList" class="grid"></div>
+    <p class="muted" id="noPlayers">Nenhum jogador neste aparelho ainda. Crie o primeiro abaixo.</p>
+  </div>
+
+  <div class="card">
+    <h2>Novo jogador</h2>
+    <label>Seu nome (ou apelido)<input id="playerName" maxlength="30" placeholder="Ex.: Maria"></label>
+    <h3 style="margin-top:18px">Escolha seu companheiro</h3>
+    <div class="grid">
+      <div class="card companion selected" data-companion="Byte" tabindex="0">
+        <img src="assets/byte.jpg" alt="Byte, o explorador curioso">
+        <h3>Byte</h3><p class="muted">O explorador curioso. Apressado, corajoso e com medo de errar — igual a todo aluno no primeiro código.</p>
+      </div>
+      <div class="card companion" data-companion="Syntaxe" tabindex="0">
+        <img src="assets/syntaxe.jpg" alt="Syntaxe, a lógica analítica">
+        <h3>Syntaxe</h3><p class="muted">A lógica analítica. Calma, observadora e especialista em mostrar que errar faz parte do caminho.</p>
+      </div>
+    </div>
+    <button id="btnCreate">Começar a jornada</button>
+    <p class="muted" id="createMsg"></p>
+  </div>
+</section>
+
+<section id="screenGame" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between">
+      <div><h2 id="hello"></h2><p class="muted" id="chapterLabel"></p></div>
+      <div class="stats">
+        <span class="pill">XP: <span id="xp">0</span></span>
+        <span class="pill">Energia: <span id="energy">100</span></span>
+        <span class="pill">Missões: <span id="doneCount">0</span>/40</span>
+      </div>
+    </div>
+    <div class="bar" aria-label="Progresso"><i id="progressBar" style="width:0%"></i></div>
+    <div class="row" style="margin-top:14px">
+      <button class="secondary" id="btnRest">Descansar e recuperar energia</button>
+      <button class="secondary" id="btnRename">Editar nome</button>
+      <button class="secondary" id="btnSwapCompanion">Trocar companheiro</button>
+    </div>
+  </div>
+  <div id="chapters"></div>
+</section>
+
+<section id="screenMission" class="hidden">
+  <button class="secondary" id="btnBack">← Voltar ao mapa</button>
+  <div class="card">
+    <p class="muted" id="missionMeta"></p>
+    <h2 id="missionTitle"></h2>
+    <p id="missionStory"></p>
+    <div class="card" style="background:var(--card2)">
+      <h3>Mini-aula</h3><p id="missionLesson"></p>
+      <h3>Sua missão</h3><p id="missionTask"></p>
+      <p class="muted">Exemplo (você pode fazer do seu jeito):</p>
+      <pre id="missionExample"></pre>
+    </div>
+    <label>Seu código
+      <textarea class="code" id="code" spellcheck="false" placeholder="// escreva seu código aqui"></textarea>
+    </label>
+    <label style="display:block;margin-top:10px">Entrada simulada (se usar prompt, é isto que o programa “recebe”)
+      <input id="simInput" value="Aluno">
+    </label>
+    <div class="row" style="margin-top:14px">
+      <button id="btnRun">Executar e verificar</button>
+      <button class="secondary" id="btnHint">Pedir uma dica</button>
+    </div>
+    <p class="muted hidden" id="hint"></p>
+    <h3 style="margin-top:18px">Saída do programa</h3>
+    <pre id="output">(nada executado ainda)</pre>
+    <div class="feedback" id="feedback"></div>
+  </div>
+</section>
+
+<section id="screenTeacher" class="hidden">
+  <button class="secondary" id="btnTeacherBack">← Voltar</button>
+  <div class="card">
+    <h2>Painel do professor</h2>
+    <p class="muted">Mostra apenas os jogadores salvos <strong>neste aparelho</strong>. Nenhum dado sai daqui: sem conta, sem e-mail, sem envio para servidor.</p>
+    <div style="overflow:auto"><table>
+      <thead><tr><th>Jogador</th><th>Companheiro</th><th>Missões</th><th>XP</th><th>Tentativas</th><th>Última missão</th></tr></thead>
+      <tbody id="teacherRows"></tbody>
+    </table></div>
+    <p class="muted" id="teacherEmpty">Nenhum jogador neste aparelho ainda.</p>
+    <button id="btnCsv">Exportar CSV</button>
+  </div>
+</section>
+
+<footer>
+  <p>ByteGotchi — criado pelo Professor Adalberto Santana.<br>
+  <em>Educação que forma, inspira e transforma.</em></p>
+</footer>
+</div>
+
+<script>
+"use strict";
+const CHAPTERS=["Capítulo 1 — O Despertar","Capítulo 2 — Cuidar do Gotchi","Capítulo 3 — Consertar a Vila","Capítulo 4 — A Casa do Gotchi"];
+// [titulo, conceito, historia, mini-aula, tarefa, exemplo, dica, regrasCodigo(regex), regrasSaida(alternativas)]
+const M=[
+["Acordando o Gotchi","console.log","O Bug Supremo apagou as vozes do mundo digital. Seu Gotchi acorda sem conseguir falar.","console.log mostra uma mensagem na tela. O texto vai entre aspas.","Faça seu Gotchi dizer qualquer saudação, do seu jeito.",'console.log("Oi! Eu acordei!");',"Use console.log com um texto entre aspas.",["console\\.log\\s*\\("],[]],
+["Meu nome é...","variáveis","Seu Gotchi quer se apresentar para a vila, mas ainda não guarda o próprio nome.","Uma variável guarda um valor: let nome = \"Byte\"; Depois você usa nome onde quiser.","Guarde um nome numa variável e mostre esse nome na tela. Qualquer nome vale.",'let nome = "Byte";\nconsole.log("Meu nome é " + nome);',"Crie com let e mostre com console.log.",["\\b(let|const|var)\\b","console\\.log"],[]],
+["Quantos anos?","números","A vila quer saber a idade do seu Gotchi para a festa de boas-vindas.","Números não levam aspas: let idade = 3;","Guarde uma idade numa variável e mostre na tela.",'let idade = 3;\nconsole.log(idade);',"Idade é número, sem aspas.",["\\b(let|const|var)\\b[^=]*=\\s*\\d","console\\.log"],[]],
+["Duas informações","texto + variável","A placa da casinha precisa do nome e da idade juntos.","Junte texto e variável com + : \"Nome: \" + nome","Mostre uma frase juntando um texto com uma variável.",'let nome = "Syntaxe";\nconsole.log("Nome: " + nome);',"Use + para juntar.",["console\\.log[^;]*\\+"],[]],
+["Perguntando ao visitante","prompt","Um visitante chegou! Seu Gotchi quer saber o nome dele.","prompt(\"...\") pergunta algo e guarda a resposta numa variável.","Pergunte um nome com prompt e mostre uma saudação com ele.",'let visitante = prompt("Qual é o seu nome?");\nconsole.log("Olá, " + visitante + "!");',"Guarde o prompt numa variável.",["prompt\\s*\\(","console\\.log"],[]],
+["Somando maçãs","adição","Seu Gotchi colheu maçãs em dois dias e quer saber o total.","O sinal + soma números: 4 + 5 resulta 9.","Some dois números (quaisquer) e mostre o resultado.",'let total = 4 + 5;\nconsole.log(total);',"Use + entre números.",["\\d\\s*\\+\\s*\\d|\\w+\\s*\\+\\s*\\w+","console\\.log"],[]],
+["Energia que sobra","subtração","Brincar gasta energia. Quanto sobrou depois da brincadeira?","O sinal - subtrai: 100 - 30 resulta 70.","Calcule uma subtração e mostre o resultado.",'let energia = 100 - 30;\nconsole.log(energia);',"Use - entre números.",["\\d\\s*-\\s*\\d|\\w+\\s*-\\s*\\w+","console\\.log"],[]],
+["Ração em dobro","multiplicação","A loja vende pacotes de ração. Quantas porções vêm em vários pacotes?","O sinal * multiplica: 3 * 10 resulta 30.","Calcule uma multiplicação e mostre o resultado.",'let porcoes = 3 * 10;\nconsole.log(porcoes);',"Multiplicação em código é *.",["\\*","console\\.log"],[]],
+["Dividindo com amigos","divisão","Seu Gotchi quer dividir frutas igualmente com os amigos.","O sinal / divide: 12 / 4 resulta 3.","Calcule uma divisão e mostre o resultado.",'let cada = 12 / 4;\nconsole.log(cada);',"Divisão em código é /.",["\\/","console\\.log"],[]],
+["O primeiro conserto","revisão","A fonte da praça voltou a funcionar graças a você. Hora de mostrar tudo que aprendeu.","Variável, conta e console.log juntos fazem um programa de verdade.","Crie uma variável, faça uma conta com ela e mostre o resultado.",'let moedas = 10;\nlet total = moedas + 5;\nconsole.log("Moedas: " + total);',"Junte variável + conta + mostrar.",["\\b(let|const|var)\\b","[+\\-*/]","console\\.log"],[]],
+["Com fome ou não?","condição if","Seu Gotchi só come se estiver com fome. O programa precisa decidir.","if (condição) { ... } executa o bloco só se a condição for verdadeira.","Use um if para mostrar uma mensagem quando uma variável passar de um valor.",'let fome = 80;\nif (fome > 50) {\n  console.log("Hora de comer!");\n}',"if com > dentro dos parênteses.",["\\bif\\s*\\("],[""]],
+["E se não?","if / else","Nem sempre é hora de brincar. Seu Gotchi precisa de um plano B.","else é o caminho quando a condição do if é falsa.","Use if e else mostrando mensagens diferentes.",'let energia = 20;\nif (energia > 50) {\n  console.log("Vamos brincar!");\n} else {\n  console.log("Melhor descansar.");\n}',"Não esqueça do else.",["\\bif\\s*\\(","\\belse\\b"],[]],
+["Comparando forças","comparações","O Bug Supremo deixou um cadeado que abre para quem for mais forte.","Use >, <, >=, <= e === para comparar valores.","Compare dois números com if e mostre quem venceu.",'let forca = 90;\nif (forca >= 80) {\n  console.log("Cadeado aberto!");\n} else {\n  console.log("Ainda não.");\n}',"Comparar é usar >, < ou >=.",["\\bif\\s*\\([^)]*(>|<|>=|<=|===)"],[]],
+["Duas condições","&& (e)","Para sair de casa, seu Gotchi precisa de energia E de bom humor.","&& significa E: as duas condições precisam ser verdadeiras.","Use um if com && juntando duas condições.",'let energia = 80;\nlet humor = 90;\nif (energia > 50 && humor > 50) {\n  console.log("Vamos passear!");\n}',"Junte com &&.",["&&"],[]],
+["Uma ou outra","|| (ou)","Para ganhar um prêmio, basta estudar OU treinar.","|| significa OU: uma condição verdadeira já basta.","Use um if com || juntando duas condições.",'let estudou = true;\nlet treinou = false;\nif (estudou || treinou) {\n  console.log("Prêmio garantido!");\n}',"Junte com ||.",["\\|\\|"],[]],
+["Contando até 5","for","A ponte da vila tem 5 tábuas para consertar, uma de cada vez.","for repete: for (let i = 1; i <= 5; i++) { ... }","Use um for para mostrar números de 1 até 5 (ou outro limite).",'for (let i = 1; i <= 5; i++) {\n  console.log(i);\n}',"Comece, condição, i++.",["\\bfor\\s*\\("],[]],
+["Treinando todo dia","for com conta","Cada treino dá pontos. Quantos pontos em vários dias?","Dentro do for você pode somar numa variável acumuladora.","Use um for somando pontos e mostre o total no fim.",'let pontos = 0;\nfor (let dia = 1; dia <= 4; dia++) {\n  pontos = pontos + 10;\n}\nconsole.log(pontos);',"Acumule dentro do laço.",["\\bfor\\s*\\(","console\\.log"],[]],
+["Enquanto tiver energia","while","Seu Gotchi brinca enquanto tiver energia.","while repete enquanto a condição for verdadeira. Cuidado para não travar: algo precisa mudar dentro.","Use um while que conte ou gaste energia até parar.",'let energia = 30;\nwhile (energia > 0) {\n  console.log("Brincando... energia " + energia);\n  energia = energia - 10;\n}',"Diminua a energia dentro do while.",["\\bwhile\\s*\\("],[]],
+["Menu de cuidados","função","Cuidar do Gotchi tem passos que se repetem todo dia.","Uma função guarda um bloco com nome: function cuidar() { ... } e você chama cuidar();","Crie uma função que mostra uma mensagem e chame a função.",'function cuidar() {\n  console.log("Gotchi alimentado e feliz!");\n}\ncuidar();',"Defina e depois chame.",["function\\s+\\w+\\s*\\("],[]],
+["Função que recebe","parâmetros","Cada amigo precisa de uma saudação com o próprio nome.","Parâmetro é o valor que a função recebe: function saudar(nome) { ... }","Crie uma função com parâmetro e chame com um valor.",'function saudar(nome) {\n  console.log("Olá, " + nome + "!");\n}\nsaudar("Byte");',"O nome entre parênteses é o parâmetro.",["function\\s+\\w+\\s*\\(\\s*\\w+"],[]],
+["Função que devolve","return","A calculadora da vila precisa devolver resultados, não só mostrar.","return devolve um valor de dentro da função para quem chamou.","Crie uma função com return e mostre o valor devolvido.",'function dobrar(numero) {\n  return numero * 2;\n}\nconsole.log(dobrar(7));',"return + mostrar o resultado.",["function\\s+\\w+","return"],[]],
+["Lista de amigos","arrays","Seu Gotchi fez vários amigos e quer guardar todos os nomes.","Um array guarda uma lista: let amigos = [\"Byte\", \"Syntaxe\"];","Crie um array com pelo menos dois itens e mostre um deles ou a lista.",'let amigos = ["Byte", "Syntaxe", "Pixel"];\nconsole.log(amigos);',"Colchetes guardam a lista.",["\\[[^\\]]*,[^\\]]*\\]","console\\.log"],[]],
+["Quantos amigos?","length","A festa precisa saber quantos convidados vêm.","lista.length diz quantos itens a lista tem.","Crie um array e mostre quantos itens ele tem com length.",'let amigos = ["Byte", "Syntaxe"];\nconsole.log(amigos.length);',"Use .length.",["\\.length"],[]],
+["Visitando cada amigo","for + array","Seu Gotchi quer cumprimentar cada amigo da lista.","Combine for com o array: for (let i = 0; i < lista.length; i++)","Percorra um array com for mostrando cada item.",'let amigos = ["Byte", "Syntaxe", "Pixel"];\nfor (let i = 0; i < amigos.length; i++) {\n  console.log("Oi, " + amigos[i] + "!");\n}',"i começa em 0 nas listas.",["\\bfor\\s*\\(","\\[\\s*\\w+\\s*\\]"],[]],
+["Novo amigo na lista","push","Chegou um amigo novo na vila!","lista.push(\"Novo\") adiciona um item no fim da lista.","Crie um array, adicione um item com push e mostre a lista.",'let amigos = ["Byte"];\namigos.push("Syntaxe");\nconsole.log(amigos);',"push adiciona no fim.",["\\.push\\s*\\("],[]],
+["Ficha do Gotchi","objetos","A ficha do seu Gotchi guarda nome, energia e humor juntos.","Um objeto junta informações: let gotchi = { nome: \"Byte\", energia: 80 };","Crie um objeto com pelo menos duas informações e mostre uma delas.",'let gotchi = { nome: "Byte", energia: 80 };\nconsole.log(gotchi.nome);',"Chaves { } guardam o objeto.",["\\{[^}]*:[^}]*,[^}]*:"],[]],
+["Mudando a ficha","alterar objeto","Depois de brincar, a energia do Gotchi mudou.","Você muda um valor do objeto assim: gotchi.energia = 60;","Crie um objeto, mude um valor dele e mostre o novo valor.",'let gotchi = { nome: "Byte", energia: 80 };\ngotchi.energia = 60;\nconsole.log(gotchi.energia);',"Objeto.propriedade = novo valor.",["\\w+\\.\\w+\\s*="],[]],
+["Caçando o bug","debugging","O Bug Supremo escondeu um erro no código da vila. Ache e conserte!","Erro de sintaxe geralmente é aspas, parêntese ou chave faltando. Leia a mensagem de erro com calma.","Escreva um código que funciona mostrando uma mensagem de vitória sobre o bug. Qualquer frase vale.",'console.log("Bug encontrado e consertado!");',"Se der erro, leia a mensagem e ajuste.",["console\\.log"],["bug"]],
+["Entrada com número","Number(prompt)","A loja pergunta quantas maçãs você quer. A resposta vem como texto!","Number(prompt(\"...\")) transforma a resposta em número para poder calcular.","Pergunte um número com prompt, transforme com Number e faça uma conta.",'let qtd = Number(prompt("Quantas maçãs?"));\nconsole.log(qtd + 1);',"Number(...) em volta do prompt.",["Number\\s*\\(\\s*prompt"],[]],
+["Média da turma","média","A professora quer a média das notas dos Gotchis.","Média é somar tudo e dividir pela quantidade.","Calcule a média de pelo menos duas notas e mostre.",'let media = (8 + 9 + 7) / 3;\nconsole.log(media);',"Some e divida.",["\\([^)]*\\+[^)]*\\)\\s*/","console\\.log"],[]],
+["Escolhas do dia","switch ou if encadeado","Cada dia da semana tem uma atividade diferente na vila.","Vários if/else seguidos tratam várias escolhas.","Trate pelo menos três escolhas diferentes com if/else if ou switch.",'let dia = 2;\nif (dia === 1) {\n  console.log("Estudar");\n} else if (dia === 2) {\n  console.log("Treinar");\n} else {\n  console.log("Descansar");\n}',"else if cria a terceira opção.",["else\\s+if|switch\\s*\\("],[]],
+["Sistema de pontos","acumulador + condição","Quem passar de 100 pontos ganha uma medalha.","Combine conta, condição e mensagem no mesmo programa.","Some pontos e use um if para decidir a medalha.",'let pontos = 60 + 50;\nif (pontos >= 100) {\n  console.log("Medalha de ouro!");\n} else {\n  console.log("Continue treinando.");\n}',"Conta primeiro, decisão depois.",["\\bif\\s*\\("],[""]],
+["Inventário da mochila","array + push + length","A mochila de aventura precisa de controle: o que tem e quantos itens.","Junte array, push e length num programa só.","Crie uma lista, adicione um item e mostre a quantidade.",'let mochila = ["mapa", "lanterna"];\nmochila.push("bússola");\nconsole.log(mochila.length);',"Três passos: lista, push, length.",["\\.push\\s*\\(","\\.length"],[]],
+["Equipe de Gotchis","array de objetos","Cada Gotchi da equipe tem nome e energia. A vila precisa da lista completa.","Um array pode guardar objetos: [{nome:\"Byte\",energia:80}, ...]","Crie um array com pelo menos dois objetos e mostre algo dele.",'let equipe = [\n  { nome: "Byte", energia: 80 },\n  { nome: "Syntaxe", energia: 90 }\n];\nconsole.log(equipe[0].nome);',"Objetos dentro de colchetes.",["\\[\\s*\\{[^}]*\\}\\s*,\\s*\\{"],[]],
+["Procurando na lista","busca com for","Será que o Pixel está na lista de amigos?","Percorra a lista com for e compare cada item com if.","Procure um item num array usando for e if.",'let amigos = ["Byte", "Pixel", "Syntaxe"];\nfor (let i = 0; i < amigos.length; i++) {\n  if (amigos[i] === "Pixel") {\n    console.log("Achei o Pixel!");\n  }\n}',"for por fora, if por dentro.",["\\bfor\\s*\\(","\\bif\\s*\\("],[]],
+["O maior número","comparação em laço","Quem da equipe tem mais energia?","Guarde o maior até agora e compare um por um.","Ache e mostre o maior valor de uma lista de números.",'let energias = [70, 95, 80];\nlet maior = energias[0];\nfor (let i = 1; i < energias.length; i++) {\n  if (energias[i] > maior) {\n    maior = energias[i];\n  }\n}\nconsole.log(maior);',"Comece com o primeiro e compare.",["\\bfor\\s*\\(","\\bif\\s*\\([^)]*>"],[]],
+["Menu do sistema","funções organizadas","A Casa do Gotchi terá um menu: estudar, treinar e descansar.","Cada opção do menu pode ser uma função separada.","Crie pelo menos duas funções de ações do Gotchi e chame as duas.",'function estudar() {\n  console.log("Estudando programação...");\n}\nfunction descansar() {\n  console.log("Descansando para recuperar energia.");\n}\nestudar();\ndescansar();',"Uma função para cada ação.",["function\\s+\\w+[\\s\\S]*function\\s+\\w+"],[]],
+["Energia do sistema","estado + funções","Estudar gasta energia, descansar recupera. O sistema precisa controlar isso.","Uma variável de estado muda dentro das funções.","Crie uma variável energia e funções que mudam esse valor, mostrando no fim.",'let energia = 100;\nfunction estudar() {\n  energia = energia - 20;\n}\nfunction descansar() {\n  energia = energia + 30;\n}\nestudar();\ndescansar();\nconsole.log("Energia: " + energia);',"A variável vive fora das funções.",["function\\s+\\w+","energia\\s*="],[]],
+["Evolução do Gotchi","XP e nível","Com XP suficiente, seu Gotchi evolui para uma nova forma!","Compare o XP com um limite usando if para decidir o nível.","Crie uma variável de XP e mostre o nível com uma condição.",'let xp = 250;\nif (xp >= 200) {\n  console.log("Evoluiu para o nível 2!");\n} else {\n  console.log("Continue ganhando XP.");\n}',"XP de um lado, limite do outro.",["\\bif\\s*\\([^)]*(>=|>)"] ,[]],
+["Meu próprio ByteGotchi","projeto final","O Bug Supremo está na frente da Casa do Gotchi. Mostre o sistema que você construiu e vença!","Junte o que aprendeu: objeto do Gotchi, função de ação, condição e mensagens. O sistema é seu, do seu jeito.","Crie um mini sistema com um objeto, pelo menos uma função e uma condição, mostrando o resultado.",'let gotchi = { nome: "Byte", energia: 90, xp: 300 };\nfunction treinar() {\n  gotchi.xp = gotchi.xp + 50;\n  console.log(gotchi.nome + " treinou! XP: " + gotchi.xp);\n}\ntreinar();\nif (gotchi.xp >= 300) {\n  console.log("Bug Supremo derrotado! A vila está salva!");\n}',"Objeto + função + if = seu sistema.",["\\{[^}]*:","function\\s+\\w+","\\bif\\s*\\("],[]]
+];
+const KEY="bytegotchi_players_v1";
+const $=id=>document.getElementById(id);
+const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+let players=[];try{players=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){players=[]}
+let currentId=null,currentMission=null,selectedCompanion="Byte";
+const save=()=>localStorage.setItem(KEY,JSON.stringify(players));
+const current=()=>players.find(p=>p.id===currentId);
+function show(id){["screenStart","screenGame","screenMission","screenTeacher"].forEach(s=>$(s).classList.toggle("hidden",s!==id));$("btnSwitch").classList.toggle("hidden",id==="screenStart");window.scrollTo(0,0)}
+function renderPlayers(){
+  const list=$("playersList");list.innerHTML="";
+  $("noPlayers").style.display=players.length?"none":"block";
+  players.forEach(p=>{
+    const d=document.createElement("div");d.className="card";d.style.margin="0";
+    d.innerHTML="<h3></h3><p class='muted'></p>";
+    d.querySelector("h3").textContent=p.name+" · "+p.companion;
+    d.querySelector("p").textContent=p.done.length+"/40 missões · "+p.xp+" XP";
+    const b=document.createElement("button");b.textContent="Continuar jogando";
+    b.onclick=()=>{currentId=p.id;renderGame();show("screenGame")};
+    d.appendChild(b);list.appendChild(d);
+  });
+}
+document.querySelectorAll(".companion").forEach(c=>{
+  const pick=()=>{document.querySelectorAll(".companion").forEach(x=>x.classList.remove("selected"));c.classList.add("selected");selectedCompanion=c.dataset.companion};
+  c.onclick=pick;c.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pick()}};
+});
+$("btnCreate").onclick=()=>{
+  const name=$("playerName").value.trim();
+  if(!name){$("createMsg").textContent="Escreva seu nome ou apelido para começar.";return}
+  const p={id:Date.now().toString(36),name,companion:selectedCompanion,done:[],xp:0,energy:100,attempts:0,lastMission:"—",codes:{}};
+  players.push(p);save();currentId=p.id;$("playerName").value="";$("createMsg").textContent="";
+  renderPlayers();renderGame();show("screenGame");
+};
+function renderGame(){
+  const p=current();if(!p)return;
+  $("hello").textContent="Olá, "+p.name+"! Você e "+p.companion+" contra o Bug Supremo.";
+  const next=Math.min(p.done.length,39);
+  $("chapterLabel").textContent=p.done.length>=40?"Jornada completa. A vila está salva!":"Você está no "+CHAPTERS[Math.floor(next/10)]+".";
+  $("xp").textContent=p.xp;$("energy").textContent=p.energy;$("doneCount").textContent=p.done.length;
+  $("progressBar").style.width=(p.done.length/40*100)+"%";
+  const box=$("chapters");box.innerHTML="";
+  CHAPTERS.forEach((ch,ci)=>{
+    const sec=document.createElement("div");sec.className="card";
+    sec.innerHTML="<h2></h2>";sec.querySelector("h2").textContent=ch;
+    const grid=document.createElement("div");grid.className="missions";
+    for(let i=ci*10;i<ci*10+10;i++){
+      const done=p.done.includes(i),unlocked=i===0||p.done.includes(i-1)||done;
+      const b=document.createElement("button");
+      b.className="mission"+(done?" done":unlocked?"":" locked");b.disabled=!unlocked;
+      b.innerHTML="<strong></strong><small></small>";
+      b.querySelector("strong").textContent=(done?"✓ ":"")+"Missão "+(i+1)+" — "+M[i][0];
+      b.querySelector("small").textContent=M[i][1]+(unlocked?"":" · conclua a anterior");
+      b.onclick=()=>openMission(i);grid.appendChild(b);
+    }
+    sec.appendChild(grid);box.appendChild(sec);
+  });
+}
+function openMission(i){
+  currentMission=i;const m=M[i],p=current();
+  $("missionMeta").textContent=CHAPTERS[Math.floor(i/10)]+" · Missão "+(i+1)+" de 40 · Conceito: "+m[1];
+  $("missionTitle").textContent=m[0];$("missionStory").textContent=m[2];
+  $("missionLesson").textContent=m[3];$("missionTask").textContent=m[4];
+  $("missionExample").textContent=m[5];$("hint").textContent="Dica: "+m[6];$("hint").classList.add("hidden");
+  $("code").value=p.codes[i]||"";$("output").textContent="(nada executado ainda)";
+  $("feedback").className="feedback";$("feedback").textContent="";
+  show("screenMission");
+}
+$("btnHint").onclick=()=>$("hint").classList.remove("hidden");
+$("btnBack").onclick=()=>{renderGame();show("screenGame")};
+$("btnSwitch").onclick=()=>{currentId=null;renderPlayers();show("screenStart")};
+$("btnRest").onclick=()=>{const p=current();p.energy=100;save();renderGame()};
+$("btnRename").onclick=()=>{const p=current();const n=prompt("Novo nome:",p.name);if(n&&n.trim()){p.name=n.trim().slice(0,30);save();renderGame();renderPlayers()}};
+$("btnSwapCompanion").onclick=()=>{const p=current();p.companion=p.companion==="Byte"?"Syntaxe":"Byte";save();renderGame();renderPlayers()};
+$("btnRun").onclick=()=>{
+  const p=current(),m=M[currentMission],code=$("code").value;
+  p.attempts++;p.codes[currentMission]=code;p.lastMission="Missão "+(currentMission+1)+" — "+m[0];
+  const lines=[];const fakeConsole={log:(...a)=>lines.push(a.map(x=>typeof x==="object"?JSON.stringify(x):String(x)).join(" "))};
+  const fakePrompt=()=>$("simInput").value;
+  let error=null;
+  try{new Function("console","prompt",code)(fakeConsole,fakePrompt)}catch(e){error=e}
+  $("output").textContent=lines.length?lines.join("\n"):"(o programa não mostrou nada)";
+  const fb=$("feedback");
+  if(error){
+    p.energy=Math.max(10,p.energy-5);save();
+    fb.className="feedback try";
+    fb.textContent=p.companion+" tropeçou num erro: "+error.message+". Isso faz parte! Leia a mensagem, confira aspas, parênteses e chaves, e tente de novo. Nenhuma missão cobra o texto igualzinho.";
+    return;
+  }
+  const codeOk=m[7].every(r=>new RegExp(r,"i").test(code));
+  const outNorm=norm(lines.join("\n"));
+  const outOk=m[8].length===0||m[8].some(a=>a===""?lines.length>0:outNorm.includes(norm(a)));
+  if(codeOk&&outOk&&lines.length>0){
+    const first=!p.done.includes(currentMission);
+    if(first){p.done.push(currentMission);p.done.sort((a,b)=>a-b);p.xp+=20}
+    p.energy=Math.min(100,p.energy+10);save();
+    fb.className="feedback ok";
+    fb.textContent="Muito bem, "+p.name+"! "+p.companion+" conseguiu do seu jeito — a ideia e o conceito estão certos."+(first?" +20 XP.":" Missão já concluída antes, XP mantido.")+(currentMission===39?" Você derrotou o Bug Supremo e salvou a vila!":" Volte ao mapa para a próxima missão.");
+  }else{
+    p.energy=Math.max(10,p.energy-5);save();
+    fb.className="feedback try";
+    fb.textContent="Quase lá! O programa rodou, mas ainda falta a ideia central desta missão: "+m[1]+". "+m[6]+" Você pode escrever do seu jeito, sem copiar o exemplo.";
+  }
+};
+function renderTeacher(){
+  const tb=$("teacherRows");tb.innerHTML="";
+  $("teacherEmpty").style.display=players.length?"none":"block";
+  players.forEach(p=>{
+    const tr=document.createElement("tr");
+    [p.name,p.companion,p.done.length+"/40",p.xp,p.attempts,p.lastMission].forEach(v=>{
+      const td=document.createElement("td");td.textContent=v;tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+}
+$("btnTeacher").onclick=()=>{renderTeacher();show("screenTeacher")};
+$("btnTeacherBack").onclick=()=>show(currentId?"screenGame":"screenStart");
+$("btnCsv").onclick=()=>{
+  const rows=[["jogador","companheiro","missoes_concluidas","xp","tentativas","ultima_missao"]];
+  players.forEach(p=>rows.push([p.name,p.companion,p.done.length,p.xp,p.attempts,p.lastMission]));
+  const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download="bytegotchi-progresso.csv";a.click();URL.revokeObjectURL(a.href);
+};
+renderPlayers();
+</script>
+</body>
+</html>
